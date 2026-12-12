@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexaAI Studio - All in One AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #252c42}
+.logo{font-size:25px;font-weight:bold;color:#a58aff}
+button{background:#7955e9;color:white;border:0;padding:12px 20px;border-radius:9px;cursor:pointer}
+main{max-width:1100px;margin:auto;padding:45px 20px}
+.hero{text-align:center;padding:35px 0}
+.hero h1{font-size:clamp(32px,6vw,55px);margin:10px}
+.hero p{color:#aeb7ce;line-height:1.7}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:30px}
+.card{background:#151d32;padding:23px;border:1px solid #29334d;border-radius:15px;cursor:pointer;transition:.2s}
+.card:hover,.card.active{border-color:#9675ff;transform:translateY(-3px)}
+.card h3{margin:10px 0}
+.card p{color:#aeb7ce;font-size:14px}
+.workspace{margin-top:35px;background:#151d32;padding:25px;border-radius:16px}
+textarea{width:100%;height:110px;background:#0b1020;color:white;border:1px solid #39415b;border-radius:10px;padding:15px;font-size:15px;resize:vertical}
+#result{margin-top:18px;color:#bdaaff;line-height:1.6}
+footer{text-align:center;color:#8791aa;padding:30px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">✦ NexaAI Studio</div>
+<button onclick="alert('Login system coming soon!')">Login / Signup</button>
+</header>
+
+<main>
+<section class="hero">
+<p>WELCOME TO YOUR CREATIVE AI STUDIO</p>
+<h1>Create Anything with <span style="color:#a58aff">AI.</span></h1>
+<p>Video, Images, Voice, Scripts and more. Everything in one place.</p>
+<button onclick="document.querySelector('.workspace').scrollIntoView({behavior:'smooth'})">Start Creating →</button>
+</section>
+
+<h2>Explore AI Tools</h2>
+<div class="tools">
+<div class="card active" onclick="selectTool(this,'AI Video Generator')">
+<h2>🎬</h2><h3>AI Video Generator</h3><p>Turn your ideas into videos.</p>
+</div>
+<div class="card" onclick="selectTool(this,'AI Image Generator')">
+<h2>🎨</h2><h3>AI Image Generator</h3><p>Create beautiful AI images.</p>
+</div>
+<div class="card" onclick="selectTool(this,'AI Voice Generator')">
+<h2>🎙️</h2><h3>AI Voice Generator</h3><p>Generate voiceovers.</p>
+</div>
+<div class="card" onclick="selectTool(this,'AI Shorts Maker')">
+<h2>📱</h2><h3>AI Shorts Maker</h3><p>Create short-form content.</p>
+</div>
+<div class="card" onclick="selectTool(this,'AI Avatar')">
+<h2>👤</h2><h3>AI Avatar</h3><p>Create talking avatars.</p>
+</div>
+<div class="card" onclick="selectTool(this,'AI Script Writer')">
+<h2>✍️</h2><h3>AI Script Writer</h3><p>Write video scripts and stories.</p>
+</div>
+<div class="card" onclick="selectTool(this,'AI Chat')">
+<h2>💬</h2><h3>AI Chat</h3><p>Chat with artificial intelligence.</p>
+</div>
+<div class="card" onclick="selectTool(this,'AI Video Editor')">
+<h2>✂️</h2><h3>AI Video Editor</h3><p>Edit your creative videos.</p>
+</div>
+</div>
+
+<section class="workspace">
+<h2 id="toolTitle">🎬 AI Video Generator</h2>
+<p style="color:#aeb7ce">Describe what you want to create:</p>
+<textarea id="prompt" placeholder="Example: A cinematic futuristic city at sunset..."></textarea>
+<br><br>
+<button onclick="generate()">Generate with AI ✨</button>
+<div id="result">Ready to create. Select a tool and enter your prompt.</div>
+</section>
+</main>
+
+<footer>© 2026 NexaAI Studio. All rights reserved.</footer>
+
+<script>
+let selectedTool="AI Video Generator";
+function selectTool(el,name){
+selectedTool=name;
+document.querySelectorAll('.card').forEach(c=>c.classList.remove('active'));
+el.classList.add('active');
+document.getElementById('toolTitle').textContent=name;
+document.getElementById('result').textContent="Ready to create with "+name;
+}
+function generate(){
+let prompt=document.getElementById('prompt').value.trim();
+if(!prompt){alert('Please enter your prompt first.');return;}
+document.getElementById('result').textContent=
+"Your "+selectedTool+" request is ready: "+prompt+
+" — Demo only. Connect an AI API to generate real content.";
+}
+</script>
+</body>
+</html>
