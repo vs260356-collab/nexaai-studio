@@ -98,34 +98,73 @@ async function signup() {
   msg("Signup submitted! Check your email to confirm your account. If email confirmation is disabled, you can log in now.");
 }
 
+
 async function handleMain() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
-  if (mode === "signup") return signup();
+  // Signup
+  if (mode === "signup") {
+    return signup();
+  }
 
+  // Forgot Password
   if (mode === "reset") {
-    if (!email) return msg("Enter your email address.", true);
-    const {error} = await client.auth.resetPasswordForEmail(email, {
+    if (!email) {
+      return msg("Please enter your email address.", true);
+    }
+
+    const { error } = await client.auth.resetPasswordForEmail(email, {
       redirectTo: location.origin + "/login.html"
     });
-    if (error) return msg(error.message, true);
-    return msg("If an account exists for this email, a password reset link will be sent.");
+
+    if (error) {
+      return msg(error.message, true);
+    }
+
+    return msg("Password reset link has been sent. Check your email.");
   }
 
+  // Update Password
   if (mode === "update") {
     const newPassword = document.getElementById("newPassword").value;
-    if (newPassword.length < 8) return msg("New password must be at least 8 characters.", true);
-    const {error} = await client.auth.updateUser({password:newPassword});
-    if (error) return msg(error.message, true);
+
+    if (newPassword.length < 8) {
+      return msg("Password must contain at least 8 characters.", true);
+    }
+
+    const { error } = await client.auth.updateUser({
+      password: newPassword
+    });
+
+    if (error) {
+      return msg(error.message, true);
+    }
+
     history.replaceState(null, "", location.pathname);
     showMode("login");
-    return msg("Password updated successfully. You can now log in.");
+
+    return msg("Password updated successfully!");
   }
 
-  if (!email || !password) return msg("Enter your email and password.", true);
-  const {error} = await client.auth.signInWithPassword({email,password});
-  if (error) return msg(error.message, true);
+  // Normal Login
+  if (!email || !password) {
+    return msg("Please enter email and password.", true);
+  }
+
+  const { data, error } = await client.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    return msg(error.message, true);
+  }
+
+  // Redirect to Dashboard
+  if (data.session) {
+    location.href = "dashboard.html";
+  }
 }
 
 async function forgotPassword() {
