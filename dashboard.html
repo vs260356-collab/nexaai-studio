@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NexaAI Studio Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif}
+header{padding:18px 5%;display:flex;justify-content:space-between;align-items:center;background:#151d32;border-bottom:1px solid #29334d}
+.logo{font-size:22px;font-weight:bold;color:#a58aff}
+button{background:#7955e9;color:white;border:0;padding:12px 18px;border-radius:9px;cursor:pointer}
+main{max-width:1100px;margin:auto;padding:30px 20px}
+.muted{color:#aeb7ce}
+.welcome{margin:20px 0 30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.card{background:#151d32;border:1px solid #29334d;border-radius:15px;padding:22px;margin-bottom:18px}
+.number{font-size:32px;font-weight:bold;color:#b49aff;margin:10px 0}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.tool{background:#151d32;border:1px solid #29334d;border-radius:13px;padding:20px;text-decoration:none;color:white}
+.tool:hover{border-color:#9675ff}
+input{width:100%;padding:13px;margin:8px 0 15px;background:#0b1020;border:1px solid #39415b;border-radius:8px;color:white}
+.status{color:#a6e8bd;min-height:22px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">✦ NexaAI Studio</div>
+  <button onclick="logout()">Logout</button>
+</header>
+
+<main>
+  <section class="welcome">
+    <p class="muted">YOUR PERSONAL WORKSPACE</p>
+    <h1>Welcome, <span id="name">Creator</span> 👋</h1>
+    <p class="muted" id="email">Loading account...</p>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <div>💎 Available Credits</div>
+      <div class="number" id="credits">Loading...</div>
+      <p class="muted">Your account balance</p>
+    </div>
+    <div class="card">
+      <div>📁 My Projects</div>
+      <div class="number">0</div>
+      <p class="muted">Project history coming soon</p>
+    </div>
+    <div class="card">
+      <div>⭐ Account Plan</div>
+      <div class="number">Free</div>
+      <p class="muted">Your current membership</p>
+    </div>
+  </section>
+
+  <h2>AI Workspace</h2>
+  <section class="tools">
+    <a class="tool" href="index.html">💬<h3>AI Chat</h3><p class="muted">Chat with AI</p></a>
+    <a class="tool" href="index.html">🎨<h3>Image Generator</h3><p class="muted">Create images</p></a>
+    <a class="tool" href="index.html">🎬<h3>Video Generator</h3><p class="muted">Create videos</p></a>
+    <a class="tool" href="index.html">🎙️<h3>Voice Generator</h3><p class="muted">Create voiceovers</p></a>
+    <a class="tool" href="index.html">✍️<h3>Script Writer</h3><p class="muted">Write content</p></a>
+    <a class="tool" href="index.html">👤<h3>AI Avatar</h3><p class="muted">Create avatars</p></a>
+  </section>
+
+  <section class="card">
+    <h2>My Profile</h2>
+    <label>Full name</label>
+    <input id="fullName" placeholder="Enter your name" maxlength="80">
+    <label>Email address</label>
+    <input id="profileEmail" disabled>
+    <button onclick="saveProfile()">Save Profile</button>
+    <p class="status" id="message"></p>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://qfkpmvboujatupffbxuc.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_YGrjy8ep3NFLU70FgATtvg_vsMMpVIf";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+let currentUser = null;
+
+async function loadDashboard(){
+  const {data:{user},error} = await client.auth.getUser();
+
+  if(error || !user){
+    location.replace("login.html");
+    return;
+  }
+
+  currentUser = user;
+  document.getElementById("email").textContent = user.email || "";
+  document.getElementById("profileEmail").value = user.email || "";
+
+  const {data:profile,error:profileError} = await client
+    .from("profiles")
+    .select("full_name,email")
+    .eq("id",user.id)
+    .maybeSingle();
+
+  if(profileError){
+    document.getElementById("message").textContent =
+      "Profile could not be loaded. Please refresh.";
+  }else if(profile){
+    document.getElementById("fullName").value = profile.full_name || "";
+    document.getElementById("name").textContent =
+      profile.full_name || "Creator";
+  }
+
+  const {data:wallet,error:walletError} = await client
+    .from("wallets")
+    .select("credits")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  document.getElementById("credits").textContent =
+    walletError ? "Unavailable" :
+    wallet ? wallet.credits : "0";
+}
+
+async function saveProfile(){
+  if(!currentUser) return;
+
+  const fullName = document.getElementById("fullName").value.trim();
+  if(!fullName) {
+    document.getElementById("message").textContent =
+      "Please enter your name.";
+    return;
+  }
+
+  const {error} = await client
+    .from("profiles")
+    .update({
+      full_name:fullName,
+      updated_at:new Date().toISOString()
+    })
+    .eq("id",currentUser.id);
+
+  document.getElementById("message").textContent =
+    error ? error.message : "Profile saved successfully!";
+
+  if(!error){
+    document.getElementById("name").textContent = fullName;
+  }
+}
+
+async function logout(){
+  const {error} = await client.auth.signOut();
+  if(error){
+    document.getElementById("message").textContent = error.message;
+    return;
+  }
+  location.replace("login.html");
+}
+
+client.auth.onAuthStateChange((event,session)=>{
+  if(event==="SIGNED_OUT" || !session){
+    location.replace("login.html");
+  }
+});
+
+loadDashboard();
+</script>
+</body>
+</html>
