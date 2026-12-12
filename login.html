@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexaAI Studio - Login</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}
+.card{width:100%;max-width:420px;background:#151d32;border:1px solid #303b58;border-radius:18px;padding:28px}
+.logo{text-align:center;color:#a58aff;font-size:26px;font-weight:bold;margin-bottom:10px}
+h2{text-align:center}
+p{color:#aeb7ce;text-align:center;font-size:14px}
+input{width:100%;padding:14px;margin:8px 0;background:#0b1020;border:1px solid #39415b;border-radius:9px;color:white}
+button{width:100%;padding:13px;margin-top:12px;background:#7955e9;color:white;border:0;border-radius:9px;font-weight:bold;cursor:pointer}
+.secondary{background:#28334e}
+a{color:#b9a4ff;cursor:pointer}
+#message{font-size:14px;line-height:1.5;margin-top:15px;overflow-wrap:anywhere}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="logo">✦ NexaAI Studio</div>
+<h2 id="heading">Welcome Back</h2>
+<p id="subtitle">Login to your creative workspace</p>
+
+<div id="authForm">
+<input id="email" type="email" placeholder="Email address" autocomplete="email">
+<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<input id="newPassword" type="password" placeholder="New password" class="hidden">
+<button id="mainButton" onclick="handleMain()">Login</button>
+<button class="secondary" id="signupButton" onclick="signup()">Create Account / Signup</button>
+<p><a onclick="forgotPassword()">Forgot Password?</a></p>
+</div>
+
+<div id="account" class="hidden">
+<p id="userEmail"></p>
+<button onclick="logout()">Logout</button>
+<button class="secondary" onclick="location.href='index.html'">Go to Home</button>
+</div>
+<div id="message" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://qfkpmvboujatupffbxuc.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_YGrjy8ep3NFLU70FgATtvg_vsMMpVIf";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+let mode = location.hash.includes("type=recovery") ? "update" : "login";
+
+const msg = (text, error=false) => {
+  const el = document.getElementById("message");
+  el.textContent = text;
+  el.style.color = error ? "#ff9292" : "#9ce8bd";
+};
+
+function showMode(next) {
+  mode = next;
+  document.getElementById("heading").textContent =
+    next === "signup" ? "Create Account" :
+    next === "reset" ? "Reset Password" :
+    next === "update" ? "Choose New Password" : "Welcome Back";
+
+  document.getElementById("subtitle").textContent =
+    next === "signup" ? "Join NexaAI Studio" :
+    next === "reset" ? "We will email you a reset link" :
+    next === "update" ? "Enter your new password" :
+    "Login to your creative workspace";
+
+  document.getElementById("password").classList.toggle("hidden", next==="reset");
+  document.getElementById("newPassword").classList.toggle("hidden", next!=="update");
+  document.getElementById("signupButton").classList.toggle("hidden", next!=="login");
+  document.getElementById("mainButton").textContent =
+    next==="signup" ? "Create Account" :
+    next==="reset" ? "Send Reset Link" :
+    next==="update" ? "Update Password" : "Login";
+  msg("");
+}
+
+async function signup() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  if (!email || password.length < 8) return msg("Enter an email and a password with at least 8 characters.", true);
+
+  const {error} = await client.auth.signUp({
+    email, password,
+    options: {emailRedirectTo: location.origin + "/login.html"}
+  });
+
+  if (error) return msg(error.message, true);
+  msg("Signup submitted! Check your email to confirm your account. If email confirmation is disabled, you can log in now.");
+}
+
+async function handleMain() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (mode === "signup") return signup();
+
+  if (mode === "reset") {
+    if (!email) return msg("Enter your email address.", true);
+    const {error} = await client.auth.resetPasswordForEmail(email, {
+      redirectTo: location.origin + "/login.html"
+    });
+    if (error) return msg(error.message, true);
+    return msg("If an account exists for this email, a password reset link will be sent.");
+  }
+
+  if (mode === "update") {
+    const newPassword = document.getElementById("newPassword").value;
+    if (newPassword.length < 8) return msg("New password must be at least 8 characters.", true);
+    const {error} = await client.auth.updateUser({password:newPassword});
+    if (error) return msg(error.message, true);
+    history.replaceState(null, "", location.pathname);
+    showMode("login");
+    return msg("Password updated successfully. You can now log in.");
+  }
+
+  if (!email || !password) return msg("Enter your email and password.", true);
+  const {error} = await client.auth.signInWithPassword({email,password});
+  if (error) return msg(error.message, true);
+}
+
+async function forgotPassword() {
+  showMode("reset");
+}
+
+async function logout() {
+  const {error} = await client.auth.signOut();
+  if (error) msg(error.message, true);
+  else msg("Logged out successfully.");
+}
+
+function showAccount(user) {
+  document.getElementById("authForm").classList.toggle("hidden", !!user);
+  document.getElementById("account").classList.toggle("hidden", !user);
+  if (user) document.getElementById("userEmail").textContent = "Logged in as " + user.email;
+}
+
+client.auth.onAuthStateChange((event, session) => {
+  showAccount(session?.user || null);
+});
+
+(async () => {
+  showMode(mode);
+  const {data:{session}} = await client.auth.getSession();
+  showAccount(session?.user || null);
+})();
+</script>
+</body>
+</html>
